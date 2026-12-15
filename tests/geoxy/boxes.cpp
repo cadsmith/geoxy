@@ -419,6 +419,7 @@ namespace Geoxy
     CHECK(moved.Overlapping(window).empty());
     CHECK(assigned.Holds(3));
     Boxes &self = assigned;
+
     self = std::move(assigned);
     CHECK(assigned.Holds(3));
 
