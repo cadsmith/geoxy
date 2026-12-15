@@ -380,7 +380,7 @@ namespace Geoxy
   {
     Boxes original;
     original.Insert(3, {.Min = {.X = 0, .Y = 0}, .Max = {.X = 1, .Y = 1}});
-    Boxes moved{std::move(original)};
+    Boxes     moved{std::move(original)};
     const Box window = {.Min = {.X = -1, .Y = -1}, .Max = {.X = 2, .Y = 2}};
 
     CHECK(original.Size() == 0);
@@ -391,13 +391,14 @@ namespace Geoxy
     int visited = 0;
     original.Overlapping(window, [&visited](std::uint64_t) -> bool { return ++visited > 0; });
     original.Within(window, [&visited](std::uint64_t) -> bool { return ++visited > 0; });
-    original.Nearest({},
-                     [&visited](std::uint64_t) -> double
-                     {
-                       ++visited;
-                       return 0.0;
-                     },
-                     [&visited](const Boxes::Close &) -> bool { return ++visited > 0; });
+    original.Nearest(
+        {},
+        [&visited](std::uint64_t) -> double
+        {
+          ++visited;
+          return 0.0;
+        },
+        [&visited](const Boxes::Close &) -> bool { return ++visited > 0; });
     CHECK(visited == 0);
     original.Erase(3);
     CHECK(moved.Holds(3));
@@ -424,4 +425,3 @@ namespace Geoxy
     CHECK(moved.Holds(6));
   }
 } // namespace Geoxy
-

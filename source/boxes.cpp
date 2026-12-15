@@ -240,4 +240,3 @@ namespace Geoxy
     return nearest;
   }
 } // namespace Geoxy
-
