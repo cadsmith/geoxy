@@ -418,6 +418,9 @@ namespace Geoxy
     CHECK(IsEmpty(moved.Extents()));
     CHECK(moved.Overlapping(window).empty());
     CHECK(assigned.Holds(3));
+    Boxes &self = assigned;
+    self = std::move(assigned);
+    CHECK(assigned.Holds(3));
 
     original.Insert(5, {.Min = {.X = 4, .Y = 4}, .Max = {.X = 5, .Y = 5}});
     moved.Insert(6, {.Min = {.X = 6, .Y = 6}, .Max = {.X = 7, .Y = 7}});
