@@ -39,7 +39,7 @@ if (CMAKE_SCRIPT_MODE_FILE)
     string(APPEND tests "${test}\n")
     string(REPLACE "\\" "\\\\" filter "${name}")
     string(REPLACE "," "\\," filter "${filter}")
-    string(REGEX REPLACE "[^ -~]" "?" filter "${filter}")
+    string(REGEX REPLACE "[^ -~]" "*" filter "${filter}")
     string(REPLACE "/" "?" path "${file}")
     string(APPEND text
       "add_test([==[${test}]==] [==[${CASES_PROGRAM}]==]"
@@ -85,3 +85,4 @@ function(geoxy_cases target root)
   file(GENERATE OUTPUT ${include} CONTENT "${text}")
   set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${include})
 endfunction()
+
