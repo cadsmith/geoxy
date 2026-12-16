@@ -45,11 +45,21 @@ namespace Geoxy
 
   Boxes::Boxes(const Boxes &other)
       : m_Marks{other.m_Marks}, m_Tags{other.m_Tags}, m_Kept{other.m_Kept}, m_Spare{other.m_Spare},
-        m_Boughs{std::make_unique<Boughs>(*other.m_Boughs)}
+        m_Boughs{other.m_Boughs ? std::make_unique<Boughs>(*other.m_Boughs)
+                                : std::make_unique<Boughs>()}
   {
   }
 
-  Boxes::Boxes(Boxes &&other) noexcept = default;
+  Boxes::Boxes(Boxes &&other) noexcept
+      : m_Marks{std::move(other.m_Marks)}, m_Tags{std::move(other.m_Tags)},
+        m_Kept{std::move(other.m_Kept)}, m_Spare{std::move(other.m_Spare)},
+        m_Boughs{std::move(other.m_Boughs)}
+  {
+    other.m_Marks.clear();
+    other.m_Tags.clear();
+    other.m_Kept.clear();
+    other.m_Spare.clear();
+  }
 
   auto Boxes::operator=(const Boxes &other) -> Boxes &
   {
@@ -57,7 +67,22 @@ namespace Geoxy
     return *this;
   }
 
-  auto Boxes::operator=(Boxes &&other) noexcept -> Boxes & = default;
+  auto Boxes::operator=(Boxes &&other) noexcept -> Boxes &
+  {
+    if (this != &other)
+    {
+      m_Marks  = std::move(other.m_Marks);
+      m_Tags   = std::move(other.m_Tags);
+      m_Kept   = std::move(other.m_Kept);
+      m_Spare  = std::move(other.m_Spare);
+      m_Boughs = std::move(other.m_Boughs);
+      other.m_Marks.clear();
+      other.m_Tags.clear();
+      other.m_Kept.clear();
+      other.m_Spare.clear();
+    }
+    return *this;
+  }
 
   Boxes::~Boxes() = default;
 
@@ -73,6 +98,10 @@ namespace Geoxy
 
   void Boxes::Insert(std::uint64_t tag, const Box &box)
   {
+    if (!m_Boughs)
+    {
+      m_Boughs = std::make_unique<Boughs>();
+    }
     const auto found = m_Marks.find(tag);
     if (found != m_Marks.end())
     {
@@ -112,11 +141,15 @@ namespace Geoxy
 
   auto Boxes::Extents() const -> Box
   {
-    return m_Boughs->Whole();
+    return m_Boughs ? m_Boughs->Whole() : Box{};
   }
 
   void Boxes::Overlapping(const Box &box, const Visit &visit) const
   {
+    if (!m_Boughs)
+    {
+      return;
+    }
     m_Boughs->Each([&box](const Box &bounds) -> bool { return Overlaps(bounds, box); },
                    [this, &box, &visit](std::size_t mark) -> bool
                    { return !Overlaps(m_Kept[mark], box) || visit(m_Tags[mark]); });
@@ -137,6 +170,10 @@ namespace Geoxy
 
   void Boxes::Within(const Box &box, const Visit &visit) const
   {
+    if (!m_Boughs)
+    {
+      return;
+    }
     m_Boughs->Each([&box](const Box &bounds) -> bool { return Overlaps(bounds, box); },
                    [this, &box, &visit](std::size_t mark) -> bool
                    {
@@ -162,6 +199,10 @@ namespace Geoxy
 
   void Boxes::Nearest(Point point, const Measure &distance, const Walk &walk) const
   {
+    if (!m_Boughs)
+    {
+      return;
+    }
     const auto far = [this, &distance](std::size_t mark) -> double
     {
       return distance(m_Tags[mark]);

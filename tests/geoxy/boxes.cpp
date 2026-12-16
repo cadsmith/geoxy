@@ -375,4 +375,57 @@ namespace Geoxy
     CHECK_FALSE(Boxes::Close{.Tag = 1, .Distance = 2} == Boxes::Close{.Tag = 2, .Distance = 2});
     CHECK_FALSE(Boxes::Close{.Tag = 1, .Distance = 2} == Boxes::Close{.Tag = 1, .Distance = 3});
   }
+
+  TEST_CASE("boxes: moved-from boxes are empty and can be used again")
+  {
+    Boxes original;
+    original.Insert(3, {.Min = {.X = 0, .Y = 0}, .Max = {.X = 1, .Y = 1}});
+    Boxes     moved{std::move(original)};
+    const Box window = {.Min = {.X = -1, .Y = -1}, .Max = {.X = 2, .Y = 2}};
+
+    CHECK(original.Size() == 0);
+    CHECK(IsEmpty(original.Extents()));
+    CHECK(original.Overlapping(window).empty());
+    CHECK(original.Within(window).empty());
+    CHECK(original.Nearest({}, {.Count = 1}, [](std::uint64_t) -> double { return 0.0; }).empty());
+    int visited = 0;
+    original.Overlapping(window, [&visited](std::uint64_t) -> bool { return ++visited > 0; });
+    original.Within(window, [&visited](std::uint64_t) -> bool { return ++visited > 0; });
+    original.Nearest(
+        {},
+        [&visited](std::uint64_t) -> double
+        {
+          ++visited;
+          return 0.0;
+        },
+        [&visited](const Boxes::Close &) -> bool { return ++visited > 0; });
+    CHECK(visited == 0);
+    original.Erase(3);
+    CHECK(moved.Holds(3));
+
+    Boxes copied{original};
+    CHECK(copied.Size() == 0);
+    CHECK(IsEmpty(copied.Extents()));
+    Boxes copyAssigned;
+    copyAssigned.Insert(9, {.Min = {.X = 9, .Y = 9}, .Max = {.X = 10, .Y = 10}});
+    copyAssigned = original;
+    CHECK(copyAssigned.Size() == 0);
+
+    Boxes assigned;
+    assigned.Insert(4, {.Min = {.X = 2, .Y = 2}, .Max = {.X = 3, .Y = 3}});
+    assigned = std::move(moved);
+    CHECK(moved.Size() == 0);
+    CHECK(IsEmpty(moved.Extents()));
+    CHECK(moved.Overlapping(window).empty());
+    CHECK(assigned.Holds(3));
+    Boxes &self = assigned;
+
+    self = std::move(assigned);
+    CHECK(assigned.Holds(3));
+
+    original.Insert(5, {.Min = {.X = 4, .Y = 4}, .Max = {.X = 5, .Y = 5}});
+    moved.Insert(6, {.Min = {.X = 6, .Y = 6}, .Max = {.X = 7, .Y = 7}});
+    CHECK(original.Holds(5));
+    CHECK(moved.Holds(6));
+  }
 } // namespace Geoxy
